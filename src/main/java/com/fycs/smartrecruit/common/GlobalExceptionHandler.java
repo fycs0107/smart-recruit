@@ -10,19 +10,51 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(Exception.class)
-    public ResultDTO<Void> handleException(Exception e) {
-        log.error("系统运行中遭遇未捕获异常: ", e);
-        return ResultDTO.error(500, "服务器开小差了，请稍后再试");
+    @ExceptionHandler(BizException.class)
+    public ResultDTO<Void> handleBizException(BizException e) {
+        log.warn("Business exception: {}", e.getMessage());
+        Integer code = e.getCode() == null ? ApiErrorCode.INTERNAL_ERROR : e.getCode();
+        String message = e.getMessage() == null ? "Business error." : e.getMessage();
+        return ResultDTO.error(code, message);
     }
 
     @ExceptionHandler(RuntimeException.class)
     public ResultDTO<Void> handleRuntimeException(RuntimeException e) {
-        // 注意这里的日志打印加上了 e，能在 IDEA 控制台看到具体的报错行数
-        log.error("系统业务逻辑异常: ", e);
+        log.warn("Runtime exception: {}", e.getMessage(), e);
+        String errorMsg = e.getMessage() == null ? "Server runtime error." : e.getMessage();
+        return ResultDTO.error(resolveRuntimeCode(errorMsg), errorMsg);
+    }
 
-        // 如果是空指针，e.getMessage() 会是 null，我们给它一个兜底提示
-        String errorMsg = e.getMessage() == null ? "系统发生空指针异常，请检查后端控制台日志" : e.getMessage();
-        return ResultDTO.error(500, errorMsg);
+    @ExceptionHandler(Exception.class)
+    public ResultDTO<Void> handleException(Exception e) {
+        log.error("Unhandled server exception: ", e);
+        return ResultDTO.error(ApiErrorCode.INTERNAL_ERROR, "Server error, please try again later.");
+    }
+
+    private int resolveRuntimeCode(String message) {
+        if (message == null || message.isBlank()) {
+            return ApiErrorCode.INTERNAL_ERROR;
+        }
+        String msg = message.toLowerCase();
+        if (msg.contains("access denied") || msg.contains("login expired") || msg.contains("token")) {
+            return ApiErrorCode.UNAUTHORIZED;
+        }
+        if (msg.contains("permission denied") || msg.contains("no permission")) {
+            return ApiErrorCode.FORBIDDEN;
+        }
+        if (msg.contains("not found")) {
+            return ApiErrorCode.NOT_FOUND;
+        }
+        if (msg.contains("already exists") || msg.contains("duplicate")) {
+            return ApiErrorCode.CONFLICT;
+        }
+        if (msg.contains("required") || msg.contains("invalid") || msg.contains("must be")
+                || msg.contains("format") || msg.contains("cannot be")) {
+            return ApiErrorCode.BAD_REQUEST;
+        }
+        if (msg.contains("deepseek request failed")) {
+            return ApiErrorCode.EXTERNAL_DEPENDENCY_ERROR;
+        }
+        return ApiErrorCode.INTERNAL_ERROR;
     }
 }

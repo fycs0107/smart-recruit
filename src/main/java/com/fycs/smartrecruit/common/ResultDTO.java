@@ -18,15 +18,15 @@ public class ResultDTO<T> implements Serializable {
     }
 
     public static <T> ResultDTO<T> success() {
-        return new ResultDTO<>(200, "success", null);
+        return new ResultDTO<>(ApiErrorCode.SUCCESS, "success", null);
     }
 
     public static <T> ResultDTO<T> success(T data) {
-        return new ResultDTO<>(200, "success", data);
+        return new ResultDTO<>(ApiErrorCode.SUCCESS, "success", data);
     }
 
     public static <T> ResultDTO<T> error(String message) {
-        return new ResultDTO<>(500, message, null);
+        return new ResultDTO<>(ApiErrorCode.BAD_REQUEST, message, null);
     }
 
     public static <T> ResultDTO<T> error(Integer code, String message) {

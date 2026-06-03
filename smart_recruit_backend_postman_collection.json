@@ -1,0 +1,246 @@
+{
+  "info": {
+    "_postman_id": "6bf63f41-6c55-47f9-b73f-9d717ad905fb",
+    "name": "Smart Recruit Backend Handoff",
+    "description": "Backend handoff collection. Except /sys/user/login, all business APIs require Authorization: Bearer <token>.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('login returns code 200', function () { pm.expect(json.code).to.eql(200); });",
+              "if (json && json.data) { pm.collectionVariables.set('token', json.data); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/sys/user/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sys",
+            "user",
+            "login"
+          ]
+        },
+        "description": "Public login endpoint. Response data is the JWT token."
+      }
+    },
+    {
+      "name": "User - Info",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sys/user/info",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sys",
+            "user",
+            "info"
+          ]
+        },
+        "description": "Protected. Requires Authorization: Bearer <token>."
+      }
+    },
+    {
+      "name": "Resume - Upload And Parse",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "PDF/JPG/JPEG/PNG resume file"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/sys/resume/uploadAndParse",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sys",
+            "resume",
+            "uploadAndParse"
+          ]
+        },
+        "description": "Protected multipart upload. Requires OCR tessdata path and DeepSeek key."
+      }
+    },
+    {
+      "name": "Resume - My List",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sys/resume/myList",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sys",
+            "resume",
+            "myList"
+          ]
+        },
+        "description": "Protected. Lists resumes owned by current user."
+      }
+    },
+    {
+      "name": "Candidate - Jobs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sys/candidate/jobs?pageNo=1&pageSize=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sys",
+            "candidate",
+            "jobs"
+          ],
+          "query": [
+            {
+              "key": "pageNo",
+              "value": "1"
+            },
+            {
+              "key": "pageSize",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Protected. Candidate-visible job list."
+      }
+    },
+    {
+      "name": "Candidate - Quick Apply",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jobPostId\": 3,\n  \"resumeId\": 1,\n  \"remark\": \"Postman handoff quick apply\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/sys/candidate/quickApply",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sys",
+            "candidate",
+            "quickApply"
+          ]
+        },
+        "description": "Protected. Duplicate application should return 409."
+      }
+    },
+    {
+      "name": "Dashboard - Summary",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sys/dashboard/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sys",
+            "dashboard",
+            "summary"
+          ]
+        },
+        "description": "Protected. HR/Admin dashboard summary."
+      }
+    }
+  ]
+}
